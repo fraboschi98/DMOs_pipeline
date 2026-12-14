@@ -120,7 +120,9 @@ MARGIN_RIGHT = 0.85
 MARGIN_TOP = 0.45
 MARGIN_BOTTOM = 0.55
 COLUMN_GAP = 0.35
-
+# Logo in <repo>/Images/ (one level above dmos_pipeline/)
+DEFAULT_LOGO_PATH = (Path(__file__).resolve().parents[1]
+                     / "Images" / "dmokit_C_nocircle_floor.png")
 
 # =====================================================================
 # FORMATTERS
@@ -153,7 +155,7 @@ class CapacityPerformanceReport:
                  sampling_rate_hz=102.4, include_very_short=False,
                  rolling_window=5, max_gap_min=60, reached_min_wb=3,
                  sections=None, show_values=True,
-                 report_title="Capacity vs Performance"):
+                 report_title="Capacity vs Performance", logo_path=DEFAULT_LOGO_PATH):
         self.patient_id = str(patient_id)
         self.day = pd.to_datetime(day)
         self.wb_level_path = Path(wb_level_path)
@@ -169,6 +171,7 @@ class CapacityPerformanceReport:
         self.reached_min_wb = reached_min_wb
         self.show_values = show_values
         self.report_title = report_title
+        self.logo_path = Path(logo_path) if logo_path else None
 
         self.sections = {"bout_sequence": True, "test_reached": True,
                          "speed_vs_duration": True}
@@ -599,9 +602,26 @@ class CapacityPerformanceReport:
         y_rule = y - 0.8 / page_h
         fig.add_artist(Line2D([x0, x1], [y_rule, y_rule], transform=fig.transFigure,
                               color=COLORS["grid"], linewidth=1))
-        fig.text(x0, 0.3 / page_h, f"Generated {date.today():%d %b %Y}  ·  "
-                 "DMOs pipeline (Mobilise-D)", ha="left", va="bottom",
-                 fontsize=7.5, color=COLORS["ink_muted"])
+        # Footer: logo on the left margin + "Generated ..." on the same baseline as "kit"
+        footer_y = 0.3                      # bottom of the logo, inches from page bottom
+        logo_h = 0.24                       # logo height in inches
+        text_x = MARGIN_LEFT
+        if self.logo_path and self.logo_path.exists():
+            logo = plt.imread(self.logo_path)
+            if logo.ndim == 3 and logo.shape[2] == 4:          # crop transparent border
+                visible = logo[..., 3] > 0.02
+                rows = np.where(visible.any(axis=1))[0]
+                cols = np.where(visible.any(axis=0))[0]
+                logo = logo[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+            logo_w = logo_h * logo.shape[1] / logo.shape[0]    # keep aspect ratio
+            ax_logo = fig.add_axes([MARGIN_LEFT / page_w, footer_y / page_h,
+                                    logo_w / page_w, logo_h / page_h])
+            ax_logo.imshow(logo, interpolation="none")         # full resolution in the PDF
+            ax_logo.axis("off")
+            text_x = MARGIN_LEFT + logo_w + 0.08              # gap after the logo
+        fig.text(text_x / page_w, (footer_y + 0.02) / page_h,  # baseline = "kit" baseline
+                 f"Generated {date.today():%d %b %Y}",
+                 ha="left", va="baseline", fontsize=7.5, color=COLORS["ink_muted"])
 
     @staticmethod
     def draw_section_header(fig, y_inches, title, subtitle):
