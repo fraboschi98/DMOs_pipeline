@@ -1,8 +1,8 @@
 :sd_hide_title:
 :html_theme.sidebar_secondary.remove: true
 
-DMOs Pipeline
-=============
+Home
+====
 
 .. raw:: html
 
@@ -18,7 +18,7 @@ DMOs Pipeline
          </div>
        </div>
        <div class="hero-image">
-         <img src="_static/icon_white.png" alt="DMOkit">
+         <img src="_static/hero_logo.png" alt="DMOkit">
        </div>
      </div>
    </div>
@@ -28,14 +28,14 @@ DMOs Pipeline
    <div class="dmo-landing">
 
 What is DMOkit?
---------------
+---------------
 
 DMOkit is an open Python framework for standardized real-world Digital Mobility
-Outcomes (DMOs) from bilateral foot-worn IMUs. Starting from the detected strides
-and their stride-level gait parameters, DMOkit identifies walking bouts, applies
-quality control, and aggregates DMOs following the literature. It also
-produces a clinical report that gives clinicians an easy overview of the
-patient's condition, with Parkinson's disease as the primary use case.
+Outcomes (DMOs) from bilateral foot-worn IMUs. Starting from the strides and the
+gait parameters estimated on them, it adds walking bout identification, quality
+control and DMO aggregation, following the literature. It also produces a
+clinical report that gives clinicians an easy overview of the patient's
+condition, with Parkinson's disease as the primary use case.
 
 Each processing step is a separate, self-contained class, so you can run one
 stage on its own or chain them into a full pipeline. Inputs and outputs are plain
@@ -81,12 +81,13 @@ Key features
 How it works
 ------------
 
-.. raw:: html
+.. figure:: _static/dmos_ecosystem.png
+   :alt: DMOkit ecosystem
+   :align: center
+   :class: ecosystem-figure
 
-   <div class="schema-placeholder">
-     Pipeline schema — add the flowchart image at
-     <code>docs/_static/pipeline_schema.png</code> and replace this placeholder.
-   </div>
+   **DMOkit ecosystem** — From foot-worn IMU recordings to stride, walking-bout,
+   daily and complexity DMOs and the clinical report.
 
 Get started
 -----------
