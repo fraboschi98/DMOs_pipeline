@@ -34,7 +34,7 @@ Goal
              fail if at least n_parameter_violations are outside configured ranges:
                  stride time [s]:        0.2 to 3.0
                  gait velocity [m/s]:    0.2 to 2.0
-                 stride length [m]:      0.10 to 1.5
+                 stride length [m]:      0.15 to 1.5
 
 7. Overwrite:
        - *_events.csv
@@ -101,7 +101,7 @@ class QualityCheck:
 
        - `stride time [s]`: 0.2 to 3.0
        - `gait velocity [m/s]`: 0.2 to 2.0
-       - `stride length [m]`: 0.10 to 1.5
+       - `stride length [m]`: 0.15 to 1.5
 
        The following columns are added to the parameters table:
 
@@ -136,7 +136,7 @@ class QualityCheck:
         "parameter_rules": {
             "stride time [s]": (0.2, 3.0),
             "gait velocity [m/s]": (0.2, 2.0),
-            "stride length [m]": (0.10, 1.5),
+            "stride length [m]": (0.15, 1.5),
         },
 
         # Fail parameter outlier check if at least this number of rules are violated.
