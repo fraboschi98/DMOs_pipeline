@@ -148,7 +148,7 @@ def main():
 
     if analyzer.complexity_df.empty:
         print("\nNo valid day for this patient: nothing to save.")
-        return {"complexity": pd.DataFrame(), "weekly": pd.DataFrame()}
+        return {"complexity": pd.DataFrame()}
 
     complexity = analyzer.complexity_df
 
@@ -159,10 +159,7 @@ def main():
     # ------------------------------------------------------------------
     # Save day-level output
     # ------------------------------------------------------------------
-    saved_daily_path = analyzer.save_complexity(
-        output_folder=output_folder,
-        filename=f"{patient_id}_complexity_metrics.csv",
-    )
+    saved_daily_path = analyzer.save_complexity(output_folder=output_folder)
 
     print("\nSaved day-level output:")
     print(f"  complexity_metrics: {saved_daily_path}")
@@ -172,19 +169,16 @@ def main():
     # mean/median of Hn/LZC/PLZC over the valid days, plus SampEn computed
     # once on the concatenated valid days (as in the barcode paper).
     # ------------------------------------------------------------------
-    weekly = analyzer.weekly_summary(
+    # ------------------------------------------------------------------
+    # Save week-level output. `save_weekly_summary` computes the period-level
+    # summary (weekly_summary) and writes it in one step, naming the file like
+    # the other outputs (<patient_id>_complexity_weekly.csv).
+    # ------------------------------------------------------------------
+    saved_weekly_path = analyzer.save_weekly_summary(
+        output_folder=output_folder,
         period_col="session_id",
         aggregation=aggregation,
     )
-
-    print("\nWeek-level aggregation:")
-    print(f"  periods: {len(weekly)}")
-
-    # ------------------------------------------------------------------
-    # Save week-level output
-    # ------------------------------------------------------------------
-    saved_weekly_path = output_folder / f"{patient_id}_complexity_weekly.csv"
-    weekly.to_csv(saved_weekly_path, index=False)
 
     print("\nSaved week-level output:")
     print(f"  complexity_weekly: {saved_weekly_path}")
@@ -208,7 +202,6 @@ def main():
         "wb_parameters_average": wb_parameters_average,
         "log": log,
         "complexity": complexity,
-        "weekly": weekly,
         "plzc_lag_s": analyzer.plzc_lag_,
         "saved_daily_path": saved_daily_path,
         "saved_weekly_path": saved_weekly_path,

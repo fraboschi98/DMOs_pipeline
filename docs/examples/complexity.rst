@@ -214,10 +214,7 @@ sedentary state, which would bias every metric toward the sedentary pattern).
    analyzer.run()
    complexity = analyzer.complexity_df
 
-   saved_daily_path = analyzer.save_complexity(
-       output_folder=output_folder,
-       filename=f"{patient_id}_complexity_metrics.csv",
-   )
+   saved_daily_path = analyzer.save_complexity(output_folder=output_folder)
    print(f"valid days: {len(complexity)}  |  PLZC lag used: {analyzer.plzc_lag_} s")
 
 ``run()`` builds the 1 Hz PA-state series over worn time, smooths it with the
@@ -282,11 +279,18 @@ state, so the PA-state sequence is highly regular (low entropy and complexity).
 
 .. code-block:: python
 
+   # inspect the table in memory
    weekly = analyzer.weekly_summary(
        period_col="session_id",
        aggregation=aggregation,
    )
-   weekly.to_csv(output_folder / f"{patient_id}_complexity_weekly.csv", index=False)
+
+   # or compute and save it in one step (named <patient_id>_complexity_weekly.csv)
+   saved_weekly_path = analyzer.save_weekly_summary(
+       output_folder=output_folder,
+       period_col="session_id",
+       aggregation=aggregation,
+   )
 
 ``weekly_summary`` is a method of the analyzer, called after ``run()``. It
 combines two conventions:
