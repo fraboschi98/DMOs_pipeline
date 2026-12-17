@@ -1046,14 +1046,96 @@ class PAComplexity_analyzer:
         self.compute_metrics()
         return self
 
-    def save_complexity(self, output_folder, filename="complexity_metrics.csv"):
-        """Save `complexity_df` as CSV and return its path."""
+    def save_complexity(self, output_folder, filename_suffix=None):
+        """
+        Save `complexity_df` (daily metrics) as a CSV file.
+
+        The filename is built from the patient ID, following the same
+        convention as the other day-level outputs (see
+        `DayLevel_analyzer.save_day_dmos`):
+
+            <patient_id>_complexity_metrics.csv
+
+        If `filename_suffix` is provided:
+
+            <patient_id>_<filename_suffix>_complexity_metrics.csv
+        """
         if self.complexity_df.empty:
             raise ValueError("complexity_df is empty. Run run() before saving.")
+        if "patient_id" not in self.complexity_df.columns:
+            raise KeyError("Column 'patient_id' not found in complexity_df")
+
         output_folder = Path(output_folder)
         output_folder.mkdir(parents=True, exist_ok=True)
+
+        patient_ids = (
+            self.complexity_df["patient_id"].dropna().astype(str).unique()
+        )
+        if len(patient_ids) != 1:
+            raise ValueError(
+                f"Expected one patient_id, found: {list(patient_ids)}"
+            )
+        patient_id = patient_ids[0]
+
+        if filename_suffix is None:
+            filename = f"{patient_id}_complexity_metrics.csv"
+        else:
+            filename = f"{patient_id}_{filename_suffix}_complexity_metrics.csv"
+
         path = output_folder / filename
         self.complexity_df.to_csv(path, index=False)
+        return path
+
+    def save_weekly_summary(
+        self,
+        output_folder,
+        filename_suffix=None,
+        period_col="session_id",
+        metrics=("Hn", "LZC", "PLZC"),
+        aggregation="mean",
+    ):
+        """
+        Compute (via `weekly_summary`) and save the period-level complexity
+        summary as a CSV file, following the same patient-based naming
+        convention as `save_complexity` / `DayLevel_analyzer.save_day_dmos`:
+
+            <patient_id>_complexity_weekly.csv
+
+        If `filename_suffix` is provided:
+
+            <patient_id>_<filename_suffix>_complexity_weekly.csv
+
+        Parameters are passed through to `weekly_summary`.
+        """
+        weekly = self.weekly_summary(
+            period_col=period_col,
+            metrics=metrics,
+            aggregation=aggregation,
+        )
+        if weekly.empty:
+            raise ValueError(
+                "weekly summary is empty. Run run() before saving."
+            )
+        if "patient_id" not in weekly.columns:
+            raise KeyError("Column 'patient_id' not found in weekly summary")
+
+        output_folder = Path(output_folder)
+        output_folder.mkdir(parents=True, exist_ok=True)
+
+        patient_ids = weekly["patient_id"].dropna().astype(str).unique()
+        if len(patient_ids) != 1:
+            raise ValueError(
+                f"Expected one patient_id, found: {list(patient_ids)}"
+            )
+        patient_id = patient_ids[0]
+
+        if filename_suffix is None:
+            filename = f"{patient_id}_complexity_weekly.csv"
+        else:
+            filename = f"{patient_id}_{filename_suffix}_complexity_weekly.csv"
+
+        path = output_folder / filename
+        weekly.to_csv(path, index=False)
         return path
 
     # ==================================================================
