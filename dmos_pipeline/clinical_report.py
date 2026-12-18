@@ -263,6 +263,7 @@ class DMOsReport:
                  max_days=7, sampling_rate_hz=102.4, sections=None,
                  amount_panels=None, pause_panels=None, show_values=True,
                  wear_valid_hours=None, variability_wb="long", kde_min_wb=5,
+                 kde_central="mode",
                  pause_kde_by_day=False, pause_reference_lines=False,
                  report_title="Mobility Report",logo_path=DEFAULT_LOGO_PATH):
         self.patient_id = str(patient_id)
@@ -275,6 +276,9 @@ class DMOsReport:
         self.wear_valid_hours = wear_valid_hours
         self.variability_wb = variability_wb
         self.kde_min_wb = kde_min_wb
+        if kde_central not in ("mode", "median"):
+            raise ValueError("kde_central must be 'mode' or 'median'")
+        self.kde_central = kde_central
         self.pause_kde_by_day = pause_kde_by_day
         self.pause_reference_lines = pause_reference_lines
         self.report_title = report_title
@@ -647,7 +651,13 @@ class DMOsReport:
     # PANEL - GAIT DISTRIBUTION (one KDE panel per gait parameter)
     # -----------------------------------------------------------------
     def plot_kde(self, ax, feature, title, unit, decimals, n_grid=300):
-        """KDE per WB category with median (solid) and P95 (dashed)."""
+        """KDE per WB category: central value (mode or median, solid) and P95 (dashed).
+
+        The central value follows ``self.kde_central`` ("mode" or "median").
+        The mode is the peak of the fitted KDE; for a category whose KDE is not
+        drawn (too few WBs or constant values) the mode is undefined (None),
+        as in the reference MobilityApp report.
+        """
         wb = self.wb_df
         stats = {}
         if feature not in wb.columns:
@@ -672,7 +682,8 @@ class DMOsReport:
             values = pd.to_numeric(wb.loc[wb["WB_label"] == label, feature],
                                    errors="coerce").dropna()
             n = int(len(values))
-            entry = {"n": n, "median": None, "p95": None, "plotted": False}
+            entry = {"n": n, "median": None, "mode": None, "p95": None,
+                     "plotted": False}
             if n >= 1:
                 entry["median"] = float(values.median())
                 entry["p95"] = float(values.quantile(0.95))
@@ -680,6 +691,7 @@ class DMOsReport:
                 kde = gaussian_kde(values)
                 y = kde(x_grid)
                 y_peak = max(y_peak, float(y.max()))
+                entry["mode"] = float(x_grid[int(np.argmax(y))])
                 curves.append((label, kde, y, entry))
                 entry["plotted"] = True
             stats[label] = entry
@@ -688,7 +700,10 @@ class DMOsReport:
             color = COLORS[f"kde_{label}"]
             ax.fill_between(x_grid, 0, y, color=color, alpha=0.12, zorder=2)
             ax.plot(x_grid, y, color=color, linewidth=1.8, zorder=3)
-            for value, style in ((entry["median"], "-"), (entry["p95"], (0, (3, 2)))):
+            central = entry[self.kde_central]
+            for value, style in ((central, "-"), (entry["p95"], (0, (3, 2)))):
+                if value is None:
+                    continue
                 ax.plot([value, value], [0, float(kde(value)[0])], color=color,
                         linewidth=1.4, linestyle=style, zorder=4)
 
@@ -699,12 +714,16 @@ class DMOsReport:
         ax.grid(axis="x", color=COLORS["grid"], linewidth=0.8)
         ax.set_axisbelow(True)
 
+        c_key = self.kde_central
+        c_lbl = "mode" if c_key == "mode" else "med"
         if self.show_values:
             y_txt = 0.97
             for label in KDE_WB_LABELS:
                 entry = stats[label]
                 if entry["plotted"]:
-                    text = (f"med {entry['median']:.{decimals}f}  ·  "
+                    cval = entry[c_key]
+                    cval_txt = f"{cval:.{decimals}f}" if cval is not None else "n/a"
+                    text = (f"{c_lbl} {cval_txt}  ·  "
                             f"P95 {entry['p95']:.{decimals}f}  (n={entry['n']})")
                     color, weight = COLORS[f"kde_{label}"], "bold"
                 else:
@@ -1007,7 +1026,8 @@ class DMOsReport:
             for i, (feature, title, unit, decimals) in enumerate(KDE_FEATURES[:4]):
                 self.stats["kde"][feature] = self.plot_kde(axes[f"kde_{i}"], feature,
                                                            title, unit, decimals)
-            self.draw_kde_legend(fig, anchors["kde_legend"])
+            self.draw_kde_legend(fig, anchors["kde_legend"],
+                                 "Mode" if self.kde_central == "mode" else "Median")
         if "pause_counts" in axes:
             self.stats["pause_counts"] = self.plot_pause_counts(axes["pause_counts"])
         if "pause_kde" in axes:
@@ -1015,7 +1035,7 @@ class DMOsReport:
         return fig
 
     @staticmethod
-    def draw_kde_legend(fig, y_inches):
+    def draw_kde_legend(fig, y_inches, central_label="Median"):
         page_w, page_h = fig.get_size_inches()
         handles = [Line2D([], [], color=COLORS[f"kde_{lab}"], linewidth=2.2)
                    for lab in KDE_WB_LABELS]
@@ -1023,7 +1043,7 @@ class DMOsReport:
         handles += [Line2D([], [], color=COLORS["ink_muted"], linewidth=1.4),
                     Line2D([], [], color=COLORS["ink_muted"], linewidth=1.4,
                            linestyle=(0, (3, 2)))]
-        labels += ["Median", "P95"]
+        labels += [central_label, "P95"]
         fig.legend(handles, labels, loc="upper left",
                    bbox_to_anchor=(MARGIN_LEFT / page_w - 0.008, y_inches / page_h),
                    ncol=len(labels), frameon=False, fontsize=8, handlelength=1.8,
